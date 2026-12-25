@@ -309,3 +309,127 @@ fun formatDuration(totalSeconds: Long): String {
         "%02d:%02d".format(minutes, seconds)
     }
 }
+
+const val OMIDNIKRO_TELEGRAM_HANDLE = "omidnikro"
+
+fun openTelegramAccount(context: android.content.Context, username: String = OMIDNIKRO_TELEGRAM_HANDLE): Boolean {
+    val cleanUser = username.trim().removePrefix("@")
+    val appIntent = android.content.Intent(
+        android.content.Intent.ACTION_VIEW,
+        android.net.Uri.parse("tg://resolve?domain=$cleanUser"),
+    ).apply {
+        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (runCatching { context.startActivity(appIntent) }.isSuccess) {
+        return true
+    }
+    val webIntent = android.content.Intent(
+        android.content.Intent.ACTION_VIEW,
+        android.net.Uri.parse("https://t.me/$cleanUser"),
+    ).apply {
+        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    return runCatching { context.startActivity(webIntent) }.isSuccess
+}
+
+@Composable
+fun TelegramBadgeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(99.dp),
+        color = com.example.ui.theme.TelegramBlue.copy(alpha = 0.16f),
+        border = BorderStroke(1.dp, com.example.ui.theme.TelegramBlue.copy(alpha = 0.55f)),
+        modifier = modifier.testTag("telegram_header_button"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(com.example.ui.theme.TelegramBlue),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = ArenaIcons.TelegramPlane,
+                    contentDescription = "تلگرام @$OMIDNIKRO_TELEGRAM_HANDLE",
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            LtrMonoText(
+                text = "@$OMIDNIKRO_TELEGRAM_HANDLE",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+fun TelegramAccountCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = com.example.ui.theme.TelegramBlue.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, com.example.ui.theme.TelegramBlue.copy(alpha = 0.55f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("telegram_account_card"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(com.example.ui.theme.TelegramBlue),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = ArenaIcons.TelegramPlane,
+                    contentDescription = "لوگوی تلگرام $OMIDNIKRO_TELEGRAM_HANDLE",
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "تلگرام امیدنیکرو",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+                LtrMonoText(
+                    text = "@$OMIDNIKRO_TELEGRAM_HANDLE",
+                    color = com.example.ui.theme.TelegramBlue,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "روی لوگو بزنید تا مستقیم وارد حساب تلگرام شوید",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

@@ -12,12 +12,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,10 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.model.CarrierProfile
 import com.example.model.DnsProtocol
 import com.example.model.RoutingScope
+import com.example.model.SmartTargetMode
 import com.example.ui.ArenaUiState
 import com.example.ui.components.GlassCard
+import com.example.ui.components.TelegramAccountCard
 import com.example.ui.theme.ArenaEmerald
 import com.example.ui.theme.ArenaIcons
 import com.example.ui.theme.ElectricCyan
@@ -49,10 +57,14 @@ fun SettingsScreen(
     state: ArenaUiState,
     onSelectProtocol: (DnsProtocol) -> Unit,
     onSelectScope: (RoutingScope) -> Unit,
+    onSelectCarrier: (CarrierProfile?) -> Unit,
+    onSmartTargetModeChange: (SmartTargetMode) -> Unit,
     onToggleAutoReconnect: (Boolean) -> Unit,
+    onOpenTelegram: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val installedCount = state.supercellApps.count { it.isInstalled }
+    var advancedExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -64,150 +76,260 @@ fun SettingsScreen(
         item {
             Column {
                 Text(
-                    text = "تنظیمات و راهنما",
+                    text = "تنظیمات و ارتباط",
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "سفارشی‌سازی پروتکل DNS و نحوه عبور از تحریم",
+                    text = "پشتیبانی تلگرام، سوالات پرتکرار و تنظیمات پیشرفته",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        // Protocol Mode Section
+        // Prominent Clickable Telegram Card (@omidnikro)
         item {
-            SectionTitle(title = "پروتکل انتقال DNS", icon = Icons.Rounded.Lock, tint = ElectricCyan)
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DnsProtocol.entries.forEach { protocol ->
-                    val selected = state.settings.protocol == protocol
-                    SelectableOptionCard(
-                        title = protocol.titleFa,
-                        subtitle = protocol.subtitleFa,
-                        selected = selected,
-                        accent = if (protocol == DnsProtocol.UDP) ArenaEmerald else ElectricCyan,
-                        onClick = { onSelectProtocol(protocol) },
-                        modifier = Modifier.testTag("protocol_option_${protocol.name.lowercase()}"),
-                    )
-                }
-            }
+            TelegramAccountCard(onClick = onOpenTelegram)
         }
 
-        // Split Tunneling / Routing Scope Section
+        // Collapsible Advanced Settings to keep the app calm & simple
         item {
-            SectionTitle(title = "محدوده اعمال DNS", icon = ArenaIcons.Apps, tint = RoyalGold)
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoutingScope.entries.forEach { scope ->
-                    val selected = state.settings.routingScope == scope
-                    val extraNote = if (scope == RoutingScope.SUPERCELL_ONLY) {
-                        if (installedCount > 0) "($installedCount بازی سوپرسل روی دستگاه شناسایی شد)"
-                        else "(بازی سوپرسل نصب نیست؛ موقتاً روی کل دستگاه اعمال می‌شود)"
-                    } else {
-                        ""
-                    }
-                    SelectableOptionCard(
-                        title = scope.titleFa,
-                        subtitle = if (extraNote.isNotBlank()) "${scope.subtitleFa} $extraNote" else scope.subtitleFa,
-                        selected = selected,
-                        accent = RoyalGold,
-                        onClick = { onSelectScope(scope) },
-                        modifier = Modifier.testTag("scope_option_${scope.name.lowercase()}"),
-                    )
-                }
-            }
-        }
-
-        // Auto-Reconnect Toggle
-        item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { advancedExpanded = !advancedExpanded }
+                    .testTag("advanced_settings_toggle"),
+                borderColor = ElectricCyan.copy(alpha = 0.35f),
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Icon(
-                            imageVector = ArenaIcons.Sync,
+                            imageVector = Icons.Rounded.Lock,
                             contentDescription = null,
-                            tint = ArenaEmerald,
-                            modifier = Modifier.size(22.dp),
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(20.dp),
                         )
                         Column {
                             Text(
-                                text = "سوییچ هوشمند خودکار در زمان خطا",
+                                text = "تنظیمات پیشرفته شبکه",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "اگر سرور اصلی پاسخ ندهد، omidnikro خودکار به DNS بعدی و سرور جایگزین سوپرسل منتقل می‌شود.",
+                                text = "${state.carrierProfile.titleFa} • ${state.settings.protocol.titleFa}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    Switch(
-                        checked = state.settings.autoReconnect,
-                        onCheckedChange = onToggleAutoReconnect,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = ObsidianBg,
-                            checkedTrackColor = ArenaEmerald,
-                        ),
-                        modifier = Modifier.testTag("auto_reconnect_switch"),
+                    Icon(
+                        imageVector = if (advancedExpanded) ArenaIcons.ExpandLess else ArenaIcons.ExpandMore,
+                        contentDescription = if (advancedExpanded) "بستن" else "باز کردن",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
 
-        // Troubleshooting FAQ Accordion
+        if (advancedExpanded) {
+            // Operator Selector
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(title = "اپراتور اینترنت", icon = ArenaIcons.Router, tint = ElectricCyan)
+                    val carrierOptions: List<Pair<CarrierProfile?, String>> = listOf(
+                        null to "خودکار",
+                        CarrierProfile.IRANCELL to "ایرانسل",
+                        CarrierProfile.RIGHTEL to "رایتل",
+                        CarrierProfile.HAMRAH_AVAL to "همراه اول",
+                        CarrierProfile.WIFI_FIXED to "ثابت",
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(carrierOptions) { (profile, label) ->
+                            val isSelected = if (profile == null) {
+                                state.settings.manualCarrierName == null
+                            } else {
+                                state.settings.manualCarrierName == profile.name
+                            }
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onSelectCarrier(profile) },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ElectricCyan.copy(alpha = 0.2f),
+                                    selectedLabelColor = ElectricCyan,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("carrier_chip_${profile?.name?.lowercase() ?: "auto"}"),
+                            )
+                        }
+                    }
+                    Text(
+                        text = state.carrierProfile.tipFa,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            // Smart Target Mode
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(title = "اولویت اتصال هوشمند", icon = ArenaIcons.Sparkle, tint = RoyalGold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SmartTargetMode.entries.forEach { mode ->
+                            val selected = state.smartTargetMode == mode
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onSmartTargetModeChange(mode) },
+                                label = { Text(mode.titleFa, style = MaterialTheme.typography.labelMedium) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ArenaEmerald.copy(alpha = 0.18f),
+                                    selectedLabelColor = ArenaEmerald,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("smart_mode_${mode.name.lowercase()}"),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Protocol Mode Section
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionTitle(title = "پروتکل DNS", icon = Icons.Rounded.Lock, tint = ElectricCyan)
+                    DnsProtocol.entries.forEach { protocol ->
+                        val selected = state.settings.protocol == protocol
+                        SelectableOptionCard(
+                            title = protocol.titleFa,
+                            subtitle = protocol.subtitleFa,
+                            selected = selected,
+                            accent = if (protocol == DnsProtocol.UDP) ArenaEmerald else ElectricCyan,
+                            onClick = { onSelectProtocol(protocol) },
+                            modifier = Modifier.testTag("protocol_option_${protocol.name.lowercase()}"),
+                        )
+                    }
+                }
+            }
+
+            // Routing Scope Section
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionTitle(title = "محدوده اعمال DNS", icon = ArenaIcons.Apps, tint = RoyalGold)
+                    RoutingScope.entries.forEach { scope ->
+                        val selected = state.settings.routingScope == scope
+                        val extraNote = if (scope == RoutingScope.SUPERCELL_ONLY) {
+                            if (installedCount > 0) "($installedCount بازی سوپرسل شناسایی شد)"
+                            else "(بازی سوپرسل نصب نیست)"
+                        } else ""
+                        SelectableOptionCard(
+                            title = scope.titleFa,
+                            subtitle = if (extraNote.isNotBlank()) "${scope.subtitleFa} $extraNote" else scope.subtitleFa,
+                            selected = selected,
+                            accent = RoyalGold,
+                            onClick = { onSelectScope(scope) },
+                            modifier = Modifier.testTag("scope_option_${scope.name.lowercase()}"),
+                        )
+                    }
+                }
+            }
+
+            // Auto-Failover Switch
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = ArenaIcons.Sync,
+                                contentDescription = null,
+                                tint = ArenaEmerald,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Column {
+                                Text(
+                                    text = "سوییچ خودکار در زمان خطا",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = "در صورت قطع پاسخ سرور، خودکار روی سرور بعدی می‌رود.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = state.settings.autoReconnect,
+                            onCheckedChange = onToggleAutoReconnect,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = ObsidianBg,
+                                checkedTrackColor = ArenaEmerald,
+                            ),
+                            modifier = Modifier.testTag("auto_reconnect_switch"),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Honest, Simple FAQ
         item {
-            SectionTitle(title = "راهنمای رفع اخطار نت کلش رویال", icon = ArenaIcons.Help, tint = ArenaEmerald)
+            SectionTitle(title = "سوالات پرتکرار", icon = ArenaIcons.Help, tint = ArenaEmerald)
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FaqItem(
-                    question = "چرا کلش رویال در ایران اخطار قرمز وای‌فای می‌دهد؟",
-                    answer = "این خطا معمولاً به دلیل تحریم IP ایران توسط برخی سرورهای کمکی یا اختلال در ترجمه DNS اپراتور رخ می‌دهد. با تغییر DNS به الکترو، رادار گیم، شکن یا ۴۰۳ آنلاین، دامنه بازی بدون واسطه و با پینگ پایین باز می‌شود.",
+                    question = "چرا کلش رویال باز می‌شود ولی اینستاگرام، تلگرام و یوتیوب نه؟",
+                    answer = "کلش رویال به خاطر تحریم بین‌المللی (خطای ۴۰۳) بسته است و با تغییر DNS همین برنامه بدون افت سرعت باز می‌شود. اما تلگرام، اینستاگرام و یوتیوب در ایران توسط فیلترینگ داخلی مسدود شده‌اند و هیچ برنامه DNS تنها نمی‌تواند آن‌ها را باز کند (برای آن‌ها سرور VPN/پروکسی رمزنگاری‌شده خارجی لازم است).",
                 )
                 FaqItem(
-                    question = "سازگاری با اپراتورها (همراه اول، ایرانسل، رایتل و...)",
-                    answer = "• همراه اول: الکترو و رادار گیم برای بازی، شکن و ۴۰۳ آنلاین برای سایر برنامه‌ها.\n• ایرانسل: رادار گیم و الکترو کمترین پینگ را دارند.\n• رایتل: شکن و شلتر سازگاری بسیار بالایی دارند و در صورت افت پاسخ UDP، برنامه خودکار از DoH استفاده می‌کند.\n• اینترنت ثابت (مخابرات، شاتل، آسیاتک، پارس‌آنلاین): ۴۰۳ آنلاین و شکن عالی عمل می‌کنند.",
+                    question = "چرا موقع نصب، گوگل پلی پیام هشدار داد؟",
+                    answer = "برنامه‌هایی که خارج از گوگل پلی نصب می‌شوند و مجوز VpnService دارند ممکن است با هشدار Play Protect روبه‌رو شوند. در نسخه ۱.۲ خروجی برنامه به شکل نسخه نهایی (Release) و فشرده با حداقل مجوز ساخته شده است و هیچ داده شخصی جمع‌آوری نمی‌کند.",
                 )
                 FaqItem(
-                    question = "تفاوت تحریم اینترنتی با فیلترینگ داخلی چیست؟",
-                    answer = "omidnikro با DNS ضد تحریم، تمام خطاهای ۴۰۳ و تحریم بین‌المللی (کلش رویال، بازی‌های سوپرسل، ابزارهای برنامه‌نویسی، گوگل پلی و سرویس‌های تحریم‌شده) را بدون افت سرعت و با پینگ پایین رفع می‌کند. اما اگر سرویسی مستقیماً توسط فیلترینگ داخلی مسدود شده باشد، تنها با DNS باز نمی‌شود و به تونل پروکسی رمزنگاری‌شده خارجی نیاز دارد.",
-                )
-                FaqItem(
-                    question = "کدام سرور برای اینترنت من بهترین عملکرد را دارد؟",
-                    answer = "در صفحه «اتصال» حالت «همه برنامه‌ها» یا «مخصوص کلش رویال» را انتخاب کرده و روی «اتصال هوشمند» بزنید تا omidnikro بهترین سرور ضد تحریم را پیدا و متصل کند.",
-                )
-                FaqItem(
-                    question = "تفاوت UDP مستقیم با DoH رمزنگاری‌شده چیست؟",
-                    answer = "حالت UDP مستقیم کمترین تأخیر (پینگ) را دارد و برای مسابقات حساس کلش رویال ایده‌آل است. اگر اپراتور شما DNS را مسدود یا دستکاری کند، حالت DoH درخواست‌ها را به شکل HTTPS رمزنگاری‌شده ارسال می‌کند.",
-                )
-                FaqItem(
-                    question = "اگر پس از تغییر DNS باز هم وارد بازی نشد چه کنم؟",
-                    answer = "یک‌بار حالت پرواز را ۱۰ ثانیه روشن و خاموش کنید، سپس در تنظیمات گوشی تنها Cache (نه Data!) برنامه کلش رویال را پاک کنید تا تنظیمات DNS قبلی از حافظه موقت بازی حذف شود.",
+                    question = "اگر بعد از اتصال باز هم بازی خطای نت داد چه کنم؟",
+                    answer = "یک‌بار روی «اتصال هوشمند» بزنید تا سریع‌ترین سرور ضد تحریم روی اینترنت شما (ایرانسل، همراه اول، رایتل یا ثابت) پیدا شود. می‌توانید در همین صفحه بخش «تنظیمات پیشرفته» اپراتور را دستی انتخاب کنید.",
                 )
             }
         }
 
-        // Privacy Transparency & Personal Branding Card
+        // Branding Footer Card
         item {
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                borderColor = RoyalGold.copy(alpha = 0.45f),
+                borderColor = RoyalGold.copy(alpha = 0.4f),
             ) {
                 Row(
                     modifier = Modifier
@@ -224,33 +346,16 @@ fun SettingsScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "نسخه اختصاصی omidnikro",
+                            text = "omidnikro — نسخه ۱.۲",
                             style = MaterialTheme.typography.titleSmall,
                             color = RoyalGold,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "omidnikro فقط از سرویس محلی VpnService اندروید برای تغییر مسیر هوشمند درخواست‌های DNS روی دستگاه شما استفاده می‌کند. ترافیک واقعی بازی به هیچ سرور واسطه‌ای ارسال نمی‌شود تا هم پینگ پایین حفظ شود و هم حریم خصوصی شما محفوظ بماند.",
+                            text = "این برنامه فقط از سرویس محلی VpnService اندروید برای تغییر DNS روی دستگاه شما استفاده می‌کند؛ بدون دسترسی به مخاطبین، عکس‌ها یا اطلاعات شخصی.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.height(2.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = ArenaIcons.Speed,
-                                contentDescription = null,
-                                tint = ArenaEmerald,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = "ساخته شده اختصاصی برای omidnikro — نسخه ۱.۰",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ArenaEmerald,
-                            )
-                        }
                     }
                 }
             }

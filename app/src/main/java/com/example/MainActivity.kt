@@ -62,6 +62,7 @@ import com.example.ui.screens.DiagnosticsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ServersScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.games.GamesHubScreen
 import com.example.ui.theme.ArenaEmerald
 import com.example.ui.theme.ArenaGuardTheme
 import com.example.ui.theme.ArenaIcons
@@ -150,8 +151,18 @@ private fun ArenaGuardApp(vm: ArenaGuardViewModel = viewModel()) {
         vm.dismissBanner()
     }
 
-    BackHandler(enabled = state.currentTab != AppTab.HOME) {
-        vm.selectTab(AppTab.HOME)
+    BackHandler(enabled = state.showDiagnostics || state.currentTab != AppTab.HOME) {
+        if (state.showDiagnostics) {
+            vm.setShowDiagnostics(false)
+        } else {
+            vm.selectTab(AppTab.HOME)
+        }
+    }
+
+    fun handleOpenTelegram() {
+        if (!com.example.ui.components.openTelegramAccount(context)) {
+            vm.notifyMessage("تلگرام یا مرورگر برای باز کردن @omidnikro یافت نشد")
+        }
     }
 
     BoxWithConstraints(
@@ -172,7 +183,7 @@ private fun ArenaGuardApp(vm: ArenaGuardViewModel = viewModel()) {
                     modifier = Modifier.fillMaxHeight(),
                 ) {
                     AppTab.entries.forEach { tab ->
-                        val selected = state.currentTab == tab
+                        val selected = !state.showDiagnostics && state.currentTab == tab
                         NavigationRailItem(
                             selected = selected,
                             onClick = { vm.selectTab(tab) },
@@ -206,6 +217,7 @@ private fun ArenaGuardApp(vm: ArenaGuardViewModel = viewModel()) {
                                 vm = vm,
                                 onToggleConnection = ::handleToggleConnection,
                                 onSmartAutoConnect = vm::runSmartAutoConnect,
+                                onOpenTelegram = ::handleOpenTelegram,
                                 onSelectRankedServer = { server ->
                                     vm.selectServer(server)
                                     if (!state.settings.vpnDisclosureAccepted) {
@@ -225,31 +237,33 @@ private fun ArenaGuardApp(vm: ArenaGuardViewModel = viewModel()) {
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = SurfaceDark,
-                        windowInsets = WindowInsets.navigationBars,
-                    ) {
-                        AppTab.entries.forEach { tab ->
-                            val selected = state.currentTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { vm.selectTab(tab) },
-                                icon = { TabIcon(tab, selected) },
-                                label = {
-                                    Text(
-                                        text = tab.titleFa,
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = ArenaEmerald,
-                                    selectedTextColor = ArenaEmerald,
-                                    indicatorColor = ArenaEmerald.copy(alpha = 0.16f),
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                                modifier = Modifier.testTag("nav_bar_${tab.name.lowercase()}"),
-                            )
+                    if (!state.showDiagnostics) {
+                        NavigationBar(
+                            containerColor = SurfaceDark,
+                            windowInsets = WindowInsets.navigationBars,
+                        ) {
+                            AppTab.entries.forEach { tab ->
+                                val selected = state.currentTab == tab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { vm.selectTab(tab) },
+                                    icon = { TabIcon(tab, selected) },
+                                    label = {
+                                        Text(
+                                            text = tab.titleFa,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = ArenaEmerald,
+                                        selectedTextColor = ArenaEmerald,
+                                        indicatorColor = ArenaEmerald.copy(alpha = 0.16f),
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    modifier = Modifier.testTag("nav_bar_${tab.name.lowercase()}"),
+                                )
+                            }
                         }
                     }
                 },
@@ -264,6 +278,7 @@ private fun ArenaGuardApp(vm: ArenaGuardViewModel = viewModel()) {
                         vm = vm,
                         onToggleConnection = ::handleToggleConnection,
                         onSmartAutoConnect = vm::runSmartAutoConnect,
+                        onOpenTelegram = ::handleOpenTelegram,
                         onSelectRankedServer = { server ->
                             vm.selectServer(server)
                             if (!state.settings.vpnDisclosureAccepted) {
@@ -295,19 +310,30 @@ private fun TabContent(
     vm: ArenaGuardViewModel,
     onToggleConnection: () -> Unit,
     onSmartAutoConnect: () -> Unit,
+    onOpenTelegram: () -> Unit,
     onSelectRankedServer: (com.example.model.DnsServer) -> Unit,
 ) {
+    if (state.showDiagnostics) {
+        DiagnosticsScreen(
+            state = state,
+            onDomainChange = vm::updateDiagnosticDomain,
+            onRunDnsTest = vm::runDnsDiagnostic,
+            onRunTcpCheck = vm::runTcpHealthChecks,
+            onBack = { vm.setShowDiagnostics(false) },
+        )
+        return
+    }
+
     when (state.currentTab) {
         AppTab.HOME -> HomeScreen(
             state = state,
             onToggleConnection = onToggleConnection,
-            onSmartTargetModeChange = vm::setSmartTargetMode,
-            onSelectCarrier = vm::setManualCarrier,
             onSmartAutoConnect = onSmartAutoConnect,
             onSelectRankedServer = onSelectRankedServer,
             onLaunchClashRoyale = { vm.launchClashRoyale() },
             onOpenServersTab = { vm.selectTab(AppTab.SERVERS) },
-            onOpenDiagnosticsTab = { vm.selectTab(AppTab.DIAGNOSTICS) },
+            onOpenDiagnostics = { vm.setShowDiagnostics(true) },
+            onOpenTelegram = onOpenTelegram,
         )
         AppTab.SERVERS -> ServersScreen(
             state = state,
@@ -318,17 +344,15 @@ private fun TabContent(
             onSaveCustomServer = vm::saveCustomServer,
             onDeleteCustomServer = vm::deleteCustomServer,
         )
-        AppTab.DIAGNOSTICS -> DiagnosticsScreen(
-            state = state,
-            onDomainChange = vm::updateDiagnosticDomain,
-            onRunDnsTest = vm::runDnsDiagnostic,
-            onRunTcpCheck = vm::runTcpHealthChecks,
-        )
+        AppTab.GAMES -> GamesHubScreen()
         AppTab.SETTINGS -> SettingsScreen(
             state = state,
             onSelectProtocol = vm::setProtocol,
             onSelectScope = vm::setRoutingScope,
+            onSelectCarrier = vm::setManualCarrier,
+            onSmartTargetModeChange = vm::setSmartTargetMode,
             onToggleAutoReconnect = vm::setAutoReconnect,
+            onOpenTelegram = onOpenTelegram,
         )
     }
 }
@@ -338,7 +362,7 @@ private fun TabIcon(tab: AppTab, selected: Boolean) {
     val icon = when (tab) {
         AppTab.HOME -> if (selected) ArenaIcons.Shield else ArenaIcons.ShieldOutlined
         AppTab.SERVERS -> if (selected) ArenaIcons.Dns else ArenaIcons.DnsOutlined
-        AppTab.DIAGNOSTICS -> ArenaIcons.NetworkCheck
+        AppTab.GAMES -> ArenaIcons.Gamepad
         AppTab.SETTINGS -> if (selected) Icons.Rounded.Settings else Icons.Outlined.Settings
     }
     Icon(imageVector = icon, contentDescription = tab.titleFa)

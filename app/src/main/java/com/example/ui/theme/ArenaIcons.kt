@@ -252,6 +252,44 @@ object ArenaIcons {
         }
     }
 
+    val Info: ImageVector by lazy {
+        outlinedIcon("Info") {
+            moveTo(12f, 3f)
+            arcTo(9f, 9f, 0f, true, true, 11.99f, 3f)
+            close()
+            moveTo(12f, 11f); verticalLineTo(16f)
+            moveTo(12f, 7.6f); lineTo(12.01f, 7.6f)
+        }
+    }
+
+    /** Crisp paper-plane icon matching the official Telegram mark. */
+    val TelegramPlane: ImageVector by lazy {
+        icon("TelegramPlane") {
+            moveTo(20.66f, 4.38f)
+            lineTo(3.48f, 11.01f)
+            curveTo(2.31f, 11.48f, 2.32f, 12.14f, 3.27f, 12.43f)
+            lineTo(7.68f, 13.81f)
+            lineTo(17.88f, 7.37f)
+            curveTo(18.36f, 7.08f, 18.80f, 7.24f, 18.44f, 7.56f)
+            lineTo(10.17f, 15.03f)
+            lineTo(9.87f, 19.55f)
+            curveTo(10.31f, 19.55f, 10.50f, 19.35f, 10.74f, 19.11f)
+            lineTo(12.85f, 17.06f)
+            lineTo(17.24f, 20.30f)
+            curveTo(18.05f, 20.75f, 18.63f, 20.52f, 18.83f, 19.55f)
+            lineTo(21.71f, 5.96f)
+            curveTo(22.01f, 4.78f, 21.26f, 4.24f, 20.66f, 4.38f)
+            close()
+        }
+    }
+
+    val ArrowBack: ImageVector by lazy {
+        outlinedIcon("ArrowBack") {
+            moveTo(5f, 12f); horizontalLineTo(19f)
+            moveTo(12f, 5f); lineTo(19f, 12f); lineTo(12f, 19f)
+        }
+    }
+
     private fun icon(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit): ImageVector {
         return ImageVector.Builder(
             name = name,

@@ -42,12 +42,13 @@ import java.util.UUID
 enum class AppTab(val titleFa: String) {
     HOME("اتصال"),
     SERVERS("سرورها"),
-    DIAGNOSTICS("تست شبکه"),
+    GAMES("بازی‌ها"),
     SETTINGS("تنظیمات"),
 }
 
 data class ArenaUiState(
     val currentTab: AppTab = AppTab.HOME,
+    val showDiagnostics: Boolean = false,
     val settings: StoredSettings = StoredSettings(),
     val servers: List<DnsServer> = PresetDnsServers.DEFAULT_SERVERS,
     val selectedCategory: DnsCategory = DnsCategory.ALL,
@@ -161,10 +162,21 @@ class ArenaGuardViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun selectTab(tab: AppTab) {
-        _uiState.update { it.copy(currentTab = tab) }
-        if (tab == AppTab.HOME || tab == AppTab.DIAGNOSTICS) {
+        _uiState.update { it.copy(currentTab = tab, showDiagnostics = false) }
+        if (tab == AppTab.HOME) {
             refreshEnvironmentInfo()
         }
+    }
+
+    fun setShowDiagnostics(show: Boolean) {
+        _uiState.update { it.copy(showDiagnostics = show) }
+        if (show) {
+            refreshEnvironmentInfo()
+        }
+    }
+
+    fun notifyMessage(message: String) {
+        showBanner(message)
     }
 
     fun selectCategory(category: DnsCategory) {
@@ -389,6 +401,7 @@ class ArenaGuardViewModel(application: Application) : AndroidViewModel(applicati
                             protocol = _uiState.value.settings.protocol,
                             scope = _uiState.value.settings.routingScope,
                             autoFailover = _uiState.value.settings.autoReconnect,
+                            mtu = _uiState.value.carrierProfile.recommendedMtu,
                         )
                     }
                 } else {
@@ -480,6 +493,7 @@ class ArenaGuardViewModel(application: Application) : AndroidViewModel(applicati
                 protocol = _uiState.value.settings.protocol,
                 scope = _uiState.value.settings.routingScope,
                 autoFailover = _uiState.value.settings.autoReconnect,
+                mtu = _uiState.value.carrierProfile.recommendedMtu,
             )
             showBanner("سوییچ هوشمند خودکار به ${nextServer.nameFa} انجام شد")
         }
@@ -532,9 +546,12 @@ class ArenaGuardViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(isCheckingTcp = true) }
         viewModelScope.launch {
             val targets = listOf(
-                "clashroyale.com" to "وب‌سایت کلش رویال",
-                "supercell.com" to "درگاه سوپرسل",
-                "game.clashroyaleapp.com" to "سرور ورود بازی",
+                "clashroyale.com" to "کلش رویال (تحریمی)",
+                "supercell.com" to "درگاه سوپرسل (تحریمی)",
+                "github.com" to "گیت‌هاب (تحریمی)",
+                "telegram.org" to "تلگرام (نیازمند تونل)",
+                "instagram.com" to "اینستاگرام (نیازمند تونل)",
+                "youtube.com" to "یوتیوب (نیازمند تونل)",
             )
             val checks = targets.map { (host, label) ->
                 async { NetworkDiagnostics.checkTcpEndpoint(host, label) }

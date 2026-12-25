@@ -66,9 +66,9 @@ private val PRESET_DOMAINS = listOf(
     "clashroyale.com" to "کلش رویال",
     "supercell.com" to "سوپرسل",
     "github.com" to "گیت‌هاب",
-    "play.google.com" to "گوگل پلی",
-    "ea.com" to "EA Games",
-    "brawlstars.com" to "براول استارز",
+    "telegram.org" to "تلگرام",
+    "instagram.com" to "اینستاگرام",
+    "youtube.com" to "یوتیوب",
 )
 
 @Composable
@@ -77,6 +77,7 @@ fun DiagnosticsScreen(
     onDomainChange: (String) -> Unit,
     onRunDnsTest: (String?) -> Unit,
     onRunTcpCheck: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -87,17 +88,33 @@ fun DiagnosticsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Column {
-                Text(
-                    text = "تست شبکه و عیب‌یابی",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = "اندازه‌گیری واقعی پاسخ DNS و دسترسی به سرورهای سوپرسل",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.testTag("diagnostics_back_button"),
+                ) {
+                    Icon(
+                        imageVector = ArenaIcons.ArrowBack,
+                        contentDescription = "بازگشت",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Column {
+                    Text(
+                        text = "تست شبکه و دسترسی سایت‌ها",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "بررسی واقعی باز شدن سایت‌های تحریمی و فیلترشده",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
@@ -232,7 +249,7 @@ fun DiagnosticsScreen(
                     }
 
                     Text(
-                        text = "بررسی مستقیم برقراری ارتباط با درگاه‌های سوپرسل برای تشخیص علت اخطار شبکه.",
+                        text = "تست واقعی اتصال مستقیم به سرویس‌های تحریمی (کلش رویال، گیت‌هاب) و فیلترشده (تلگرام، اینستاگرام، یوتیوب).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -257,7 +274,7 @@ fun DiagnosticsScreen(
                             Spacer(Modifier.width(8.dp))
                             Text("در حال بررسی سرورها...")
                         } else {
-                            Text("بررسی دسترسی به سرورهای سوپرسل")
+                            Text("تست دسترسی واقعی سایت‌ها")
                         }
                     }
 

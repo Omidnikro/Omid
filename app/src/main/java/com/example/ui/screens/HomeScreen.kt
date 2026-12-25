@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -28,8 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,8 +35,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -69,17 +64,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.model.CarrierProfile
 import com.example.model.ConnectionStatus
 import com.example.model.DnsServer
-import com.example.model.SmartTargetMode
 import com.example.network.SmartConnectPhase
 import com.example.network.SmartConnectState
 import com.example.ui.ArenaUiState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.LtrMonoText
 import com.example.ui.components.PingBadge
-import com.example.ui.components.StatusPill
+import com.example.ui.components.TelegramBadgeButton
 import com.example.ui.components.formatDuration
 import com.example.ui.theme.ArenaEmerald
 import com.example.ui.theme.ArenaIcons
@@ -92,13 +85,12 @@ import com.example.ui.theme.RoyalGold
 fun HomeScreen(
     state: ArenaUiState,
     onToggleConnection: () -> Unit,
-    onSmartTargetModeChange: (SmartTargetMode) -> Unit,
-    onSelectCarrier: (CarrierProfile?) -> Unit,
     onSmartAutoConnect: () -> Unit,
     onSelectRankedServer: (DnsServer) -> Unit,
     onLaunchClashRoyale: () -> Unit,
     onOpenServersTab: () -> Unit,
-    onOpenDiagnosticsTab: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onOpenTelegram: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isConnected = state.vpn.status == ConnectionStatus.CONNECTED
@@ -107,17 +99,12 @@ fun HomeScreen(
 
     val heroPainter = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_hero_backdrop_1798176767238)
-    } else {
-        null
-    }
+    } else null
     val logoPainter = if (LocalInspectionMode.current) {
         painterResource(R.drawable.arenaguard_icon_src_1798176765930)
-    } else {
-        null
-    }
+    } else null
 
     Box(modifier = modifier.fillMaxSize().background(ObsidianBg)) {
-        // Subtle atmospheric hero arena backdrop pinned at top
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -132,7 +119,7 @@ fun HomeScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(if (isConnected) 0.58f else 0.38f),
+                    .alpha(if (isConnected) 0.52f else 0.34f),
             )
             Box(
                 modifier = Modifier
@@ -141,7 +128,7 @@ fun HomeScreen(
                         Brush.verticalGradient(
                             colors = listOf(
                                 ObsidianBg.copy(alpha = 0.35f),
-                                ObsidianBg.copy(alpha = 0.72f),
+                                ObsidianBg.copy(alpha = 0.78f),
                                 ObsidianBg,
                             )
                         )
@@ -154,7 +141,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Top Brand Header
+            // Simple Brand Header + Clickable Telegram Logo
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -163,7 +150,7 @@ fun HomeScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         AsyncImage(
                             model = R.drawable.arenaguard_icon_src_1798176765930,
@@ -172,8 +159,8 @@ fun HomeScreen(
                             error = logoPainter,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(13.dp)),
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp)),
                         )
                         Column {
                             Text(
@@ -183,26 +170,23 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "ضد تحریم هوشمند • همه برنامه‌ها و کلش رویال",
+                                text = "ضد تحریم کلش و بازی‌ها",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RoyalGold,
                             )
                         }
                     }
 
-                    StatusPill(
-                        text = state.networkSummary.transportLabelFa,
-                        accentColor = if (state.networkSummary.isOnline) ElectricCyan else DangerCoral,
-                    )
+                    TelegramBadgeButton(onClick = onOpenTelegram)
                 }
             }
 
-            // Hero Animated Power Button Centerpiece
+            // Big Simple Connect Button
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 4.dp),
+                        .padding(top = 12.dp, bottom = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     PowerShieldButton(
@@ -214,10 +198,10 @@ fun HomeScreen(
                     Spacer(Modifier.height(14.dp))
 
                     val statusLabel = when (state.vpn.status) {
-                        ConnectionStatus.CONNECTED -> "محافظت فعال • بدون اخطار نت"
-                        ConnectionStatus.CONNECTING -> "در حال برقراری تونل محلی DNS..."
-                        ConnectionStatus.DISCONNECTING -> "در حال قطع اتصال..."
-                        ConnectionStatus.ERROR -> "خطا در برقراری اتصال"
+                        ConnectionStatus.CONNECTED -> "متصل • تحریم بازی‌ها باز شد"
+                        ConnectionStatus.CONNECTING -> "در حال اتصال..."
+                        ConnectionStatus.DISCONNECTING -> "در حال قطع..."
+                        ConnectionStatus.ERROR -> "خطا در اتصال"
                         ConnectionStatus.DISCONNECTED -> "آماده اتصال"
                     }
                     val statusColor = when {
@@ -238,37 +222,15 @@ fun HomeScreen(
                     Spacer(Modifier.height(6.dp))
 
                     if (isConnected) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            LtrMonoText(
-                                text = formatDuration(state.elapsedSeconds),
-                                color = ArenaEmerald,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = "•",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = state.vpn.activeProtocol.titleFa,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = RoyalGold,
-                            )
-                        }
-                        if (!state.vpn.activeScopeNotice.isNullOrBlank()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "محدوده فعال: ${state.vpn.activeScopeNotice}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        LtrMonoText(
+                            text = formatDuration(state.elapsedSeconds),
+                            color = ArenaEmerald,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                     } else {
                         Text(
-                            text = "برای تغییر DNS بدون افت سرعت بازی، دکمه را لمس کنید",
+                            text = "برای اتصال سریع، دکمه بالا را لمس کنید",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -277,7 +239,6 @@ fun HomeScreen(
                 }
             }
 
-            // Error notice if VPN failed
             if (isError && !state.vpn.lastError.isNullOrBlank()) {
                 item {
                     GlassCard(
@@ -306,100 +267,7 @@ fun HomeScreen(
                 }
             }
 
-            // Smart Target Mode selector (All Sanctioned Apps vs Clash Royale)
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SmartTargetMode.entries.forEach { mode ->
-                            val selected = state.smartTargetMode == mode
-                            FilterChip(
-                                selected = selected,
-                                onClick = { onSmartTargetModeChange(mode) },
-                                label = {
-                                    Text(
-                                        text = mode.titleFa,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1,
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ArenaEmerald.copy(alpha = 0.18f),
-                                    selectedLabelColor = ArenaEmerald,
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    selectedBorderColor = ArenaEmerald.copy(alpha = 0.55f),
-                                    borderColor = MaterialTheme.colorScheme.outline,
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("smart_mode_${mode.name.lowercase()}"),
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.25f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                text = state.carrierProfile.tipFa,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            val carrierOptions: List<Pair<CarrierProfile?, String>> = listOf(
-                                null to "خودکار",
-                                CarrierProfile.IRANCELL to "ایرانسل",
-                                CarrierProfile.RIGHTEL to "رایتل",
-                                CarrierProfile.HAMRAH_AVAL to "همراه اول",
-                                CarrierProfile.WIFI_FIXED to "ثابت",
-                            )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                items(carrierOptions) { (profile, label) ->
-                                    val isSelected = if (profile == null) {
-                                        state.settings.manualCarrierName == null
-                                    } else {
-                                        state.settings.manualCarrierName == profile.name
-                                    }
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = { onSelectCarrier(profile) },
-                                        label = {
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelSmall,
-                                            )
-                                        },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = ElectricCyan.copy(alpha = 0.2f),
-                                            selectedLabelColor = ElectricCyan,
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                        modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .testTag("carrier_chip_${profile?.name?.lowercase() ?: "auto"}"),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Smart Actions Row: Smart Auto-Connect + Launch Clash Royale
+            // Two clear main actions: Smart Connect + Clash Royale
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -419,6 +287,7 @@ fun HomeScreen(
                         contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .testTag("smart_find_dns_button"),
                     ) {
                         if (state.smartConnect.phase == SmartConnectPhase.SCANNING) {
@@ -453,6 +322,7 @@ fun HomeScreen(
                         contentPadding = PaddingValues(vertical = 14.dp, horizontal = 12.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .testTag("launch_clash_royale_button"),
                     ) {
                         Icon(
@@ -462,7 +332,7 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "اجرای کلش رویال",
+                            text = "اجرای کلش",
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                         )
@@ -470,7 +340,6 @@ fun HomeScreen(
                 }
             }
 
-            // Smart Auto-Connect Live Progress & Ranked Results Card
             if (state.smartConnect.phase != SmartConnectPhase.IDLE) {
                 item {
                     SmartConnectResultsCard(
@@ -481,12 +350,13 @@ fun HomeScreen(
                 }
             }
 
-            // Active Server Spotlight Card
+            // Compact Selected Server Card
             item {
                 val server = state.selectedServer
                 GlassCard(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
                         .clickable { onOpenServersTab() }
                         .testTag("selected_server_card"),
                     borderColor = if (isConnected) ArenaEmerald.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline,
@@ -494,14 +364,14 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if (isConnected) ArenaEmerald.copy(alpha = 0.16f)
                                     else MaterialTheme.colorScheme.surfaceVariant
@@ -512,216 +382,126 @@ fun HomeScreen(
                                 imageVector = ArenaIcons.Dns,
                                 contentDescription = "سرور انتخاب‌شده",
                                 tint = if (isConnected) ArenaEmerald else RoyalGold,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(22.dp),
                             )
                         }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    text = server.nameFa,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                if (server.badgeFa.isNotBlank()) {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = RoyalGold.copy(alpha = 0.14f),
-                                    ) {
-                                        Text(
-                                            text = server.badgeFa,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = RoyalGold,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            LtrMonoText(
-                                text = server.primaryDns + if (server.secondaryDns.isNotBlank()) "  •  ${server.secondaryDns}" else "",
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = server.nameFa,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = state.carrierProfile.titleFa,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 12.sp,
                             )
                         }
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            PingBadge(
-                                pingMs = server.pingMs,
-                                isPinging = server.isPinging,
-                                pingFailed = server.pingFailed,
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "تغییر",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ElectricCyan,
-                                )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                    contentDescription = "تغییر سرور",
-                                    tint = ElectricCyan,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
+                        PingBadge(
+                            pingMs = server.pingMs,
+                            isPinging = server.isPinging,
+                            pingFailed = server.pingFailed,
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = "تغییر سرور",
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 }
             }
 
-            // Live DNS Telemetry Row
+            // Simple & Honest Coverage Card
             item {
-                Row(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    borderColor = ElectricCyan.copy(alpha = 0.28f),
                 ) {
-                    TelemetryTile(
-                        title = "کل پرس‌وجوها",
-                        value = state.vpn.totalQueries.toString(),
-                        accent = ElectricCyan,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TelemetryTile(
-                        title = "پاسخ موفق",
-                        value = state.vpn.resolvedQueries.toString(),
-                        accent = ArenaEmerald,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TelemetryTile(
-                        title = "خطا / تایم‌اوت",
-                        value = state.vpn.failedQueries.toString(),
-                        accent = if (state.vpn.failedQueries > 0) DangerCoral else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            // Supercell Games Status & Quick Diagnostic Card
-            item {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    imageVector = ArenaIcons.Shield,
-                                    contentDescription = null,
-                                    tint = RoyalGold,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = "وضعیت بازی‌های سوپرسل",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                            Text(
-                                text = state.settings.routingScope.titleFa,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ElectricCyan,
-                            )
-                        }
-
-                        LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            items(state.supercellApps) { app ->
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (app.isInstalled) ArenaEmerald.copy(alpha = 0.14f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (app.isInstalled) ArenaEmerald.copy(alpha = 0.4f)
-                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                    ),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (app.isInstalled) Icons.Rounded.CheckCircle else ArenaIcons.Wifi,
-                                            contentDescription = null,
-                                            tint = if (app.isInstalled) ArenaEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                        Text(
-                                            text = app.nameFa,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (app.isInstalled) ArenaEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = ArenaEmerald,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = "کلش رویال، بازی‌ها و سایت‌های تحریمی: با همین برنامه باز می‌شود",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                         }
-
-                        AnimatedVisibility(visible = true) {
-                            Surface(
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = ArenaIcons.Info,
+                                contentDescription = null,
+                                tint = RoyalGold,
+                                modifier = Modifier.size(18.dp).padding(top = 2.dp),
+                            )
+                            Text(
+                                text = "تلگرام، اینستاگرام و یوتیوب در ایران فیلتر داخلی هستند و با DNS تنها باز نمی‌شوند (نیاز به سرور تونل/پروکسی رمزنگاری‌شده دارند).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Surface(
+                            onClick = onOpenDiagnostics,
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("open_diagnostics_card"),
+                        ) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onOpenDiagnosticsTab() }
-                                    .testTag("open_diagnostics_card"),
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = ArenaIcons.NetworkCheck,
-                                            contentDescription = null,
-                                            tint = ElectricCyan,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Text(
-                                            text = "بررسی سلامت اتصال و پینگ سرورهای کلش رویال",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                        imageVector = ArenaIcons.NetworkCheck,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = ElectricCyan,
                                         modifier = Modifier.size(18.dp),
                                     )
+                                    Text(
+                                        text = "تست دسترسی واقعی سایت‌ها و DNS",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
                 }
             }
 
-            item { Spacer(Modifier.height(12.dp)) }
+            item { Spacer(Modifier.height(10.dp)) }
         }
     }
 }
@@ -771,7 +551,6 @@ private fun PowerShieldButton(
         modifier = modifier.size(214.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // Outer ambient pulse rings drawn on Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val maxRadius = size.minDimension / 2f
@@ -790,7 +569,6 @@ private fun PowerShieldButton(
                 center = center,
             )
 
-            // Outer ring
             drawCircle(
                 color = coreColor.copy(alpha = if (isConnected) 0.35f else 0.18f),
                 radius = maxRadius * 0.88f * (if (isConnected) (0.94f + (pulseScale - 0.88f) * 0.25f) else 1f),
@@ -798,7 +576,6 @@ private fun PowerShieldButton(
                 style = Stroke(width = 2.dp.toPx()),
             )
 
-            // Rotating arc while connecting or subtle orbit ring when connected
             if (isConnecting || isConnected) {
                 val arcRadius = maxRadius * 0.76f
                 drawArc(
@@ -813,10 +590,9 @@ private fun PowerShieldButton(
             }
         }
 
-        // Tactile circular power button
         Surface(
             modifier = Modifier
-                .size(134.dp)
+                .size(136.dp)
                 .scale(if (isConnected) 1.02f else 1f)
                 .clip(CircleShape)
                 .clickable(onClick = onClick),
@@ -872,41 +648,6 @@ private fun PowerShieldButton(
 }
 
 @Composable
-private fun TelemetryTile(
-    title: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    GlassCard(
-        modifier = modifier,
-        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            LtrMonoText(
-                text = value,
-                color = accent,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
 private fun SmartConnectResultsCard(
     smart: SmartConnectState,
     selectedServerId: String,
@@ -936,23 +677,12 @@ private fun SmartConnectResultsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        imageVector = ArenaIcons.Sparkle,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = "تحلیل اتصال هوشمند omidnikro",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = accent,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text(
+                    text = "بهترین سرورها",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = accent,
+                    fontWeight = FontWeight.Bold,
+                )
                 if (smart.totalCount > 0) {
                     LtrMonoText(
                         text = "${smart.scannedCount}/${smart.totalCount}",
@@ -981,64 +711,49 @@ private fun SmartConnectResultsCard(
                 )
             }
 
-            if (smart.rankedCandidates.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    smart.rankedCandidates.take(3).forEachIndexed { idx, candidate ->
-                        val isActive = candidate.server.id == selectedServerId
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onSelectRankedServer(candidate.server) },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isActive) ArenaEmerald.copy(alpha = 0.14f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isActive) ArenaEmerald.copy(alpha = 0.5f)
-                                else Color.Transparent,
-                            ),
+            smart.rankedCandidates.take(3).forEachIndexed { idx, candidate ->
+                val isActive = candidate.server.id == selectedServerId
+                Surface(
+                    onClick = { onSelectRankedServer(candidate.server) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isActive) ArenaEmerald.copy(alpha = 0.14f)
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isActive) ArenaEmerald.copy(alpha = 0.5f) else Color.Transparent,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        text = "#${idx + 1}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (idx == 0) RoyalGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Column {
-                                        Text(
-                                            text = candidate.server.nameFa,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            text = candidate.reasonFa,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                LtrMonoText(
-                                    text = "${candidate.latencyMs} ms",
-                                    color = if (candidate.latencyMs < 85L) ArenaEmerald else RoyalGold,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
+                            Text(
+                                text = "#${idx + 1}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (idx == 0) RoyalGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = candidate.server.nameFa,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
+                        LtrMonoText(
+                            text = "${candidate.latencyMs} ms",
+                            color = if (candidate.latencyMs < 85L) ArenaEmerald else RoyalGold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 }
             }

@@ -19,3 +19,6 @@ val DangerCoralDim = Color(0xFF3D1A25)
 val TextPrimary = Color(0xFFF3F6FC)
 val TextSecondary = Color(0xFFA2B1CC)
 val TextMuted = Color(0xFF6B7C9D)
+
+val TelegramBlue = Color(0xFF26A5E4)
+val TelegramBlueDark = Color(0xFF1A82B5)
