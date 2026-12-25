@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">omidnikro</string>
+    <string name="vpn_notification_channel_name">وضعیت اتصال omidnikro</string>
+    <string name="vpn_notification_channel_desc">نمایش وضعیت اتصال هوشمند و تغییر DNS اختصاصی omidnikro</string>
+    <string name="vpn_notification_title_connected">omidnikro فعال است</string>
+    <string name="vpn_notification_action_disconnect">قطع اتصال</string>
+</resources>

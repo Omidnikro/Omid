@@ -1,0 +1,6 @@
+{
+  "name": "omidnikro",
+  "description": "ابزار اختصاصی omidnikro برای اتصال هوشمند، تغییر DNS و دور زدن تحریم‌های کلش رویال در ایران",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
